@@ -199,7 +199,7 @@
        ========================================================= */
     .rules-timer-bar {
       display: grid;
-      grid-template-columns: 1fr 270px;
+      grid-template-columns: 1fr 215px 215px;
       gap: 12px;
       align-items: stretch;
       flex-shrink: 0;
@@ -317,6 +317,34 @@
     }
 
     .timer-box.urgent .timer-fill {
+      background-color: var(--accent-reject);
+    }
+
+    /* 스트레스 게이지 박스 */
+    .stress-box .timer-value {
+      color: var(--accent-approve);
+    }
+    .stress-box .timer-fill {
+      background-color: var(--accent-approve);
+    }
+    .stress-box.warning {
+      border-color: rgba(245, 158, 11, 0.55);
+      background-color: rgba(245, 158, 11, 0.08);
+    }
+    .stress-box.warning .timer-value {
+      color: var(--accent-warn);
+    }
+    .stress-box.warning .timer-fill {
+      background-color: var(--accent-warn);
+    }
+    .stress-box.danger {
+      border-color: rgba(239, 68, 68, 0.72);
+      background-color: rgba(239, 68, 68, 0.12);
+    }
+    .stress-box.danger .timer-value {
+      color: var(--accent-reject);
+    }
+    .stress-box.danger .timer-fill {
       background-color: var(--accent-reject);
     }
 
@@ -704,6 +732,44 @@
       color: var(--text-muted);
     }
 
+    /* 카운터 회복 아이템 (박카스 / 커피) */
+    .recovery-dock {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .btn-recovery {
+      min-height: 40px;
+      padding: 7px 12px;
+      border-radius: 7px;
+      background-color: var(--surface-panel);
+      border: 1px solid rgba(34, 211, 238, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.83rem;
+      color: var(--text-primary);
+      white-space: nowrap;
+      transition: background-color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
+    }
+
+    .btn-recovery:hover:not(:disabled) {
+      background-color: #233044;
+      border-color: var(--accent-neon);
+    }
+
+    .btn-recovery:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-recovery strong {
+      color: var(--accent-neon);
+    }
+
     /* 승인 / 거절 버튼 영역 */
     .judge-actions {
       display: grid;
@@ -868,6 +934,10 @@
       color: var(--accent-neon);
     }
 
+    .result-heading.gameover {
+      color: var(--accent-reject);
+    }
+
     .result-summary-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -974,14 +1044,15 @@
 
     @media (min-width: 961px) and (max-height: 760px) {
       .top-bar { padding: 7px 20px; }
-      .app-shell { padding: 8px 20px 10px; gap: 8px; }
-      .today-rules-box, .timer-box { padding: 8px 14px; }
-      .feedback-banner { padding: 7px 14px; }
-      .media-slot { height: 108px; }
-      .customer-panel, .desk-panel { padding: 11px 13px; gap: 7px; }
-      .doc-card { padding: 10px 12px; gap: 5px; }
-      .doc-photo-box { width: 46px; height: 54px; }
-      .btn-judge { min-height: 42px; padding: 8px 16px; font-size: 1.08rem; }
+      .app-shell { padding: 8px 20px 10px; gap: 7px; }
+      .today-rules-box, .timer-box { padding: 7px 12px; }
+      .feedback-banner { padding: 6px 14px; }
+      .media-slot { height: 98px; }
+      .customer-panel, .desk-panel { padding: 10px 12px; gap: 6px; }
+      .doc-card { padding: 9px 11px; gap: 4px; }
+      .doc-photo-box { width: 44px; height: 52px; }
+      .btn-recovery { min-height: 36px; padding: 5px 10px; font-size: 0.8rem; }
+      .btn-judge { min-height: 40px; padding: 7px 14px; font-size: 1.05rem; }
     }
 
     @media (max-width: 1080px) {
@@ -1071,6 +1142,16 @@
           <div id="timer-fill" class="timer-fill"></div>
         </div>
       </div>
+
+      <div id="stress-box" class="timer-box stress-box" aria-live="polite">
+        <div class="timer-top-row">
+          <span class="timer-label">스트레스 게이지</span>
+          <span id="stress-value" class="timer-value tabular">0%</span>
+        </div>
+        <div class="timer-track">
+          <div id="stress-fill" class="timer-fill" style="transform: scaleX(0);"></div>
+        </div>
+      </div>
     </section>
 
     <!-- 직전 판정 결과 피드백 -->
@@ -1115,6 +1196,17 @@
           </div>
 
           <div class="docs-trio" id="docs-trio"></div>
+
+          <div class="recovery-dock" aria-label="카운터 회복 아이템">
+            <button type="button" id="btn-item-bacchus" class="btn-recovery">
+              <span>박카스 (스트레스 -30%)</span>
+              <strong id="count-bacchus" class="tabular">2개</strong>
+            </button>
+            <button type="button" id="btn-item-coffee" class="btn-recovery">
+              <span>커피 (시간 25초 리셋)</span>
+              <strong id="count-coffee" class="tabular">2개</strong>
+            </button>
+          </div>
 
           <div class="judge-actions">
             <button type="button" id="btn-approve" class="btn-judge btn-approve">승인 (A)</button>
@@ -1486,6 +1578,8 @@
       const FINE_AMOUNT = 3000;
       const CUSTOMER_TIME_LIMIT = 25;
       const MAX_DAYS = 3;
+      const STRESS_STEP = 35;
+      const BACCHUS_RELIEF = 30;
       const BEST_WAGE_KEY = 'bambit_stage3_best_wage';
       const MUTE_KEY = 'bambit_stage3_muted';
 
@@ -1578,6 +1672,9 @@
         correct: 0,
         wrong: 0,
         fines: 0,
+        stress: 0,
+        gameOver: false,
+        items: { bacchus: 2, coffee: 2 },
         daySummaryOpen: false,
         finished: false,
         muted: false,
@@ -1600,6 +1697,14 @@
       const elTimerBox = document.getElementById('timer-box');
       const elTimerValue = document.getElementById('timer-value');
       const elTimerFill = document.getElementById('timer-fill');
+
+      const elStressBox = document.getElementById('stress-box');
+      const elStressValue = document.getElementById('stress-value');
+      const elStressFill = document.getElementById('stress-fill');
+      const btnBacchus = document.getElementById('btn-item-bacchus');
+      const btnCoffee = document.getElementById('btn-item-coffee');
+      const elCountBacchus = document.getElementById('count-bacchus');
+      const elCountCoffee = document.getElementById('count-coffee');
 
       const elFeedbackBanner = document.getElementById('feedback-banner');
       const elFeedbackTitle = document.getElementById('feedback-title');
@@ -1697,6 +1802,87 @@
       function syncMuteUI() {
         btnMute.textContent = state.muted ? '음소거 됨' : '효과음 켜짐';
         btnMute.classList.toggle('muted', state.muted);
+      }
+
+      /* 스트레스 게이지 & 회복 아이템 UI/핸들러 */
+      function playRecoverySfx() {
+        if (state.muted) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) audioCtx = new Ctx();
+          }
+          if (!audioCtx) return;
+          if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(587, now);
+          osc.frequency.setValueAtTime(880, now + 0.07);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.22);
+        } catch { /* ignore */ }
+      }
+
+      function renderStressUI() {
+        const clamped = Math.max(0, Math.min(100, state.stress));
+        elStressValue.textContent = `${clamped}%`;
+        elStressFill.style.transform = `scaleX(${clamped / 100})`;
+        elStressBox.classList.toggle('warning', clamped >= 50 && clamped < 70);
+        elStressBox.classList.toggle('danger', clamped >= 70);
+      }
+
+      function renderRecoveryUI() {
+        const locked = state.finished || state.daySummaryOpen;
+        elCountBacchus.textContent = `${state.items.bacchus}개`;
+        elCountCoffee.textContent = `${state.items.coffee}개`;
+        btnBacchus.disabled = locked || state.items.bacchus <= 0;
+        btnCoffee.disabled = locked || state.items.coffee <= 0;
+      }
+
+      function useBacchus() {
+        if (state.finished || state.daySummaryOpen || state.items.bacchus <= 0) return;
+        if (state.stress <= 0) {
+          elFeedbackBanner.className = 'feedback-banner';
+          elFeedbackTitle.textContent = '박카스 사용 대기';
+          elFeedbackDesc.textContent = '현재 스트레스가 0%여서 박카스를 아껴두었습니다.';
+          elFeedbackWageDelta.textContent = `남은 박카스 ${state.items.bacchus}개`;
+          return;
+        }
+        state.items.bacchus -= 1;
+        state.stress = Math.max(0, state.stress - BACCHUS_RELIEF);
+        playRecoverySfx();
+        renderStressUI();
+        renderRecoveryUI();
+        elFeedbackBanner.className = 'feedback-banner correct';
+        elFeedbackTitle.textContent = '박카스 복용 완료';
+        elFeedbackDesc.textContent = `피로가 풀리며 스트레스가 ${BACCHUS_RELIEF}% 감소했습니다. (현재 스트레스 ${state.stress}%)`;
+        elFeedbackWageDelta.textContent = `남은 박카스 ${state.items.bacchus}개`;
+      }
+
+      function useCoffee() {
+        if (state.finished || state.daySummaryOpen || state.items.coffee <= 0) return;
+        if (state.timeLeft >= CUSTOMER_TIME_LIMIT) {
+          elFeedbackBanner.className = 'feedback-banner';
+          elFeedbackTitle.textContent = '커피 사용 대기';
+          elFeedbackDesc.textContent = `제한 시간이 이미 ${CUSTOMER_TIME_LIMIT}초여서 커피를 아껴두었습니다.`;
+          elFeedbackWageDelta.textContent = `남은 커피 ${state.items.coffee}개`;
+          return;
+        }
+        state.items.coffee -= 1;
+        state.timeLeft = CUSTOMER_TIME_LIMIT;
+        updateTimerUI();
+        playRecoverySfx();
+        renderRecoveryUI();
+        elFeedbackBanner.className = 'feedback-banner correct';
+        elFeedbackTitle.textContent = '아이스 커피 섭취 완료';
+        elFeedbackDesc.textContent = `집중력이 올라 현재 손님 제한 시간이 ${CUSTOMER_TIME_LIMIT}초로 리셋되었습니다.`;
+        elFeedbackWageDelta.textContent = `남은 커피 ${state.items.coffee}개`;
       }
 
       /* 3단계 ①: 일차별 +1 규칙 렌더링 */
@@ -2031,7 +2217,9 @@
           state.wrong += 1;
           state.wage = Math.max(8500, state.wage - WAGE_DOWN);
           state.fines += FINE_AMOUNT;
-          wageDeltaText = `시급 -${WAGE_DOWN}원 · 벌금 -${FINE_AMOUNT.toLocaleString('ko-KR')}원`;
+          state.stress = Math.min(100, state.stress + STRESS_STEP);
+          renderStressUI();
+          wageDeltaText = `시급 -${WAGE_DOWN}원 · 벌금 -${FINE_AMOUNT.toLocaleString('ko-KR')}원 · 스트레스 +${STRESS_STEP}%`;
           elFeedbackBanner.className = 'feedback-banner wrong';
           if (isTimeout) {
             elFeedbackTitle.textContent = `시간 초과 · ${c.name} 손님 응대 실패`;
@@ -2055,6 +2243,15 @@
 
         saveBestWage(state.wage);
 
+        if (state.stress >= 100) {
+          state.gameOver = true;
+          state.finished = true;
+          renderHUD();
+          renderRecoveryUI();
+          renderResult(true);
+          return;
+        }
+
         const dayList = getDayCustomers(state.day);
         if (state.dayIndex < dayList.length - 1) {
           state.dayIndex += 1;
@@ -2063,10 +2260,12 @@
         } else if (state.day < MAX_DAYS) {
           state.daySummaryOpen = true;
           renderHUD();
+          renderRecoveryUI();
           renderResult(false);
         } else {
           state.finished = true;
           renderHUD();
+          renderRecoveryUI();
           renderResult(true);
         }
       }
@@ -2077,18 +2276,27 @@
         elPlayView.classList.add('hidden');
         elResultView.classList.remove('hidden');
 
-        elResultHeading.textContent = isFinal
-          ? 'Day 3 최종 야간 근무 정산 결과'
-          : `Day ${state.day} 야간 근무 정산 완료`;
+        elResultHeading.classList.toggle('gameover', state.gameOver);
+        if (state.gameOver) {
+          elResultHeading.textContent = '스트레스 100% 도달 · 중도 해고 (게임 오버)';
+        } else {
+          elResultHeading.textContent = isFinal
+            ? 'Day 3 최종 야간 근무 정산 결과'
+            : `Day ${state.day} 야간 근무 정산 완료`;
+        }
 
-        btnNextOrRestart.textContent = isFinal
+        btnNextOrRestart.textContent = (isFinal || state.gameOver)
           ? '다시 시작'
           : `Day ${state.day + 1} 출근하기 (새 규칙 추가)`;
 
         const last = state.logs[state.logs.length - 1];
-        elResultLastReason.textContent = last
-          ? `직전 손님(${last.name}) 판정: ${last.isCorrect ? '정답' : '오답'} — ${last.reason}`
-          : '';
+        if (state.gameOver && last) {
+          elResultLastReason.textContent = `스트레스가 100%에 도달하여 근무가 종료되었습니다. 직전 사유: ${last.reason}`;
+        } else {
+          elResultLastReason.textContent = last
+            ? `직전 손님(${last.name}) 판정: ${last.isCorrect ? '정답' : '오답'} — ${last.reason}`
+            : '';
+        }
 
         const diff = state.wage - BASE_WAGE;
         elResWage.textContent = formatWon(state.wage);
@@ -2122,6 +2330,7 @@
 
         renderRules();
         renderHUD();
+        renderRecoveryUI();
         renderCustomer();
       }
 
@@ -2134,6 +2343,9 @@
         state.correct = 0;
         state.wrong = 0;
         state.fines = 0;
+        state.stress = 0;
+        state.gameOver = false;
+        state.items = { bacchus: 2, coffee: 2 };
         state.daySummaryOpen = false;
         state.finished = false;
         state.logs = [];
@@ -2148,11 +2360,15 @@
 
         renderRules();
         renderHUD();
+        renderStressUI();
+        renderRecoveryUI();
         renderCustomer();
       }
 
       document.getElementById('btn-approve').addEventListener('click', () => handleJudge(true));
       document.getElementById('btn-reject').addEventListener('click', () => handleJudge(false));
+      btnBacchus.addEventListener('click', useBacchus);
+      btnCoffee.addEventListener('click', useCoffee);
       document.getElementById('btn-restart-top').addEventListener('click', restartGame);
       btnNextOrRestart.addEventListener('click', () => {
         if (state.finished) {
